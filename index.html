@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="MSTL — Minecraft Terminal Server Launcher. Manage multiple Minecraft servers from the terminal with zero dependencies.">
+<title>MSTL — Minecraft Terminal Server Launcher</title>
+<link rel="icon" href="../icon.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,650&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --bg:#09090d;--bg-card:rgba(20,20,28,0.6);--bg-elevated:rgba(28,28,38,0.8);
+  --text:#eae8e2;--text-light:#b0aca4;--text-muted:#6e6a64;
+  --accent:#6ba3c7;--accent-hover:#89c0e0;--accent-dim:#2d4a5e;
+  --accent-glow:rgba(107,163,199,0.08);
+  --border:rgba(34,34,44,0.6);--border-light:rgba(42,42,54,0.5);
+  --green:#6bb78a;--orange:#c7944a;
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,monospace;
+  --nav-h:58px;--radius:12px;--radius-sm:8px;--glass-bg:rgba(20,20,28,0.5);--glass-border:rgba(255,255,255,0.06);--glass-shadow:0 8px 32px rgba(0,0,0,0.3)
+}
+body{font-family:var(--font-sans);background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden;cursor:default}
+a{color:inherit;text-decoration:none}
+
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--accent-dim);border-radius:3px}
+::selection{background:rgba(107,163,199,0.25);color:var(--text)}
+
+.glass{
+  background:var(--glass-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:0.5px solid var(--glass-border);border-radius:var(--radius)
+}
+
+/* cursor glow */
+#cursor-glow{
+  position:fixed;width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(107,163,199,0.04) 0%,transparent 60%);
+  pointer-events:none;z-index:-1;translate:-50% -50%;transition:opacity .3s
+}
+
+/* nav */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:rgba(9,9,13,0.75);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:0.5px solid var(--glass-border);
+  height:var(--nav-h);display:flex;align-items:center;justify-content:space-between;
+  padding:0 2rem
+}
+nav .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:1rem;color:var(--text)}
+nav .logo svg{display:block}
+.nav-center{display:flex;align-items:center;gap:28px;list-style:none}
+.nav-center a{
+  color:var(--text-light);font-size:0.85rem;font-weight:450;
+  position:relative;padding:4px 0;transition:color .15s
+}
+.nav-center a::after{
+  content:'';position:absolute;bottom:-2px;left:0;width:0;height:1.5px;
+  background:var(--accent);transition:width .25s;border-radius:1px
+}
+.nav-center a:hover{color:var(--accent)}
+.nav-center a:hover::after{width:100%}
+.nav-right{display:flex;align-items:center;gap:14px}
+.lang-btn{
+  display:flex;align-items:center;gap:5px;
+  background:var(--glass-bg);backdrop-filter:blur(12px);
+  border:0.5px solid var(--glass-border);border-radius:var(--radius-sm);
+  color:var(--text-light);font-family:var(--font-sans);font-size:0.78rem;font-weight:500;
+  padding:5px 11px;cursor:pointer;transition:all .2s
+}
+.lang-btn:hover{border-color:var(--accent-dim);color:var(--accent);background:rgba(107,163,199,0.12)}
+.nav-github{
+  display:flex;align-items:center;gap:6px;
+  color:var(--text-light);font-size:0.85rem;transition:all .2s;
+  padding:5px 10px;border-radius:var(--radius-sm);border:0.5px solid transparent
+}
+.nav-github:hover{color:var(--accent);background:var(--accent-glow);border-color:var(--glass-border)}
+@media(max-width:640px){
+  nav{padding:0 1rem}.nav-center{display:none}.nav-github span{display:none}
+}
+
+/* hero */
+#hero{
+  padding-top:calc(var(--nav-h) + 4rem);padding-bottom:3rem;
+  text-align:center;position:relative;overflow:hidden;max-width:1000px;margin:0 auto;padding-left:2rem;padding-right:2rem
+}
+#hero::before{
+  content:'';position:absolute;top:-40%;left:50%;translate:-50% 0;
+  width:900px;height:900px;
+  background:radial-gradient(circle,rgba(107,163,199,0.05) 0%,transparent 55%);
+  pointer-events:none
+}
+#hero::after{
+  content:'';position:absolute;bottom:-20%;right:-10%;
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(107,163,199,0.025) 0%,transparent 50%);
+  pointer-events:none
+}
+.badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 16px;font-size:0.78rem;font-weight:500;
+  border-radius:20px;background:rgba(107,163,199,0.08);backdrop-filter:blur(8px);
+  color:var(--accent);border:0.5px solid rgba(107,163,199,0.12);
+  margin-bottom:1.5rem;transition:all .3s
+}
+.badge:hover{background:rgba(107,163,199,0.14);transform:translateY(-1px)}
+.badge svg{width:14px;height:14px}
+#hero h1{
+  font-size:3.4rem;font-weight:650;letter-spacing:-0.025em;
+  line-height:1.1;margin-bottom:1rem
+}
+#hero h1 span{color:var(--accent);position:relative;display:inline-block}
+#hero h1 span::after{
+  content:'';position:absolute;bottom:2px;left:0;right:0;height:4px;
+  background:rgba(107,163,199,0.15);border-radius:2px
+}
+#hero .subtitle{
+  font-size:1.05rem;color:var(--text-light);
+  max-width:580px;margin:0 auto 2rem;line-height:1.75
+}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:12px 28px;border-radius:var(--radius-sm);
+  font-family:var(--font-sans);font-size:0.9rem;font-weight:500;
+  text-decoration:none;cursor:pointer;border:none;transition:all .25s;position:relative;overflow:hidden
+}
+.btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 40%,rgba(255,255,255,0.06) 50%,transparent 60%);
+  translate:-100% 0;transition:translate .4s
+}
+.btn:hover::before{translate:100% 0}
+.btn-primary{background:var(--accent);color:var(--bg)}
+.btn-primary:hover{background:var(--accent-hover);transform:translateY(-2px);box-shadow:0 6px 24px rgba(107,163,199,0.2)}
+.btn-secondary{
+  background:var(--glass-bg);backdrop-filter:blur(12px);
+  color:var(--text);border:0.5px solid var(--glass-border)
+}
+.btn-secondary:hover{
+  background:rgba(30,30,40,0.7);border-color:var(--accent-dim);
+  transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,0.2)
+}
+.btn-icon{width:16px;height:16px;flex-shrink:0}
+
+/* terminal */
+.terminal-wrap{
+  margin:2.5rem auto 0;max-width:680px;
+  background:rgba(8,8,12,0.6);backdrop-filter:blur(16px);
+  border:0.5px solid var(--glass-border);border-radius:var(--radius);
+  overflow:hidden;text-align:left;transition:all .3s;
+  box-shadow:0 4px 24px rgba(0,0,0,0.2)
+}
+.terminal-wrap:hover{border-color:rgba(107,163,199,0.15);box-shadow:0 8px 40px rgba(0,0,0,0.3)}
+.terminal-bar{
+  display:flex;align-items:center;gap:6px;
+  padding:10px 16px;background:rgba(16,16,22,0.5);border-bottom:0.5px solid var(--glass-border);
+  cursor:pointer;user-select:none
+}
+.terminal-bar:active{opacity:0.8}
+.dot{width:10px;height:10px;border-radius:50%;transition:all .15s}
+.dot.r{background:#ed6a5e}.dot.y{background:#f4bf4f}.dot.g{background:#61c454}
+.terminal-bar:hover .dot.r{box-shadow:0 0 6px #ed6a5e88}
+.terminal-bar:hover .dot.y{box-shadow:0 0 6px #f4bf4f88}
+.terminal-bar:hover .dot.g{box-shadow:0 0 6px #61c45488}
+.terminal-title-el{font-size:0.75rem;color:var(--text-muted);margin-left:8px}
+.terminal-body{
+  padding:16px 20px;font-family:var(--font-mono);font-size:0.78rem;line-height:1.7;min-height:260px
+}
+.terminal-body .p{color:var(--green)}
+.terminal-body .c{color:#eae8e2}
+.terminal-body .o{color:var(--text-light)}
+.terminal-body .a{color:var(--accent)}
+.terminal-body .d{color:var(--text-muted)}
+.terminal-cursor{
+  display:inline-block;width:8px;height:14px;
+  background:var(--accent);animation:blink 1s step-end infinite;vertical-align:text-bottom;margin-left:2px
+}
+@keyframes blink{50%{opacity:0}}
+
+.type-line{overflow:hidden;white-space:pre-wrap;animation:typeIn .4s ease-out forwards;opacity:0}
+@keyframes typeIn{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+
+#stats{
+  display:flex;gap:3rem;justify-content:center;flex-wrap:wrap;
+  padding:3rem 2rem;max-width:800px;margin:0 auto
+}
+.stat{
+  text-align:center;min-width:100px;padding:1rem 1.5rem;
+  background:var(--glass-bg);backdrop-filter:blur(12px);
+  border:0.5px solid var(--glass-border);border-radius:var(--radius);
+  transition:all .3s
+}
+.stat:hover{
+  border-color:rgba(107,163,199,0.15);transform:translateY(-4px);
+  box-shadow:0 8px 32px rgba(0,0,0,0.15)
+}
+.stat-val{font-size:2.2rem;font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
+.stat-lbl{font-size:0.8rem;color:var(--text-muted);margin-top:4px}
+
+section{padding:5rem 2rem;max-width:1000px;margin:0 auto}
+@media(max-width:640px){section{padding:3rem 1.25rem}#hero h1{font-size:2.2rem}}
+
+#features h2{font-size:1.6rem;font-weight:600;margin-bottom:0.5rem}
+.section-desc{color:var(--text-light);font-size:0.95rem;margin-bottom:2.5rem;max-width:560px}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.feat-card{
+  background:var(--glass-bg);backdrop-filter:blur(12px);
+  border:0.5px solid var(--glass-border);border-radius:var(--radius);
+  padding:1.5rem;transition:all .3s;position:relative;overflow:hidden;
+  cursor:default
+}
+.feat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent-dim),transparent);
+  opacity:0;transition:opacity .3s
+}
+.feat-card:hover{
+  border-color:rgba(107,163,199,0.15);transform:translateY(-4px);
+  box-shadow:0 12px 40px rgba(0,0,0,0.15)
+}
+.feat-card:hover::before{opacity:1}
+.feat-card .glow-spot{
+  position:absolute;width:200px;height:200px;border-radius:50%;
+  background:radial-gradient(circle,rgba(107,163,199,0.04) 0%,transparent 60%);
+  pointer-events:none;opacity:0;transition:opacity .3s
+}
+.feat-card:hover .glow-spot{opacity:1}
+.feat-icon{
+  width:40px;height:40px;border-radius:var(--radius-sm);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:1rem;background:rgba(107,163,199,0.1);color:var(--accent);
+  transition:all .3s
+}
+.feat-card:hover .feat-icon{background:rgba(107,163,199,0.18);transform:scale(1.05)}
+.feat-card h3{font-size:1rem;font-weight:550;margin-bottom:0.4rem}
+.feat-card p{font-size:0.85rem;color:var(--text-light);line-height:1.65}
+.feat-card .tag{
+  display:inline-flex;padding:2px 8px;font-size:0.7rem;font-weight:500;
+  border-radius:4px;background:rgba(107,163,199,0.08);color:var(--accent);margin-top:0.6rem;
+  border:0.5px solid rgba(107,163,199,0.1)
+}
+
+#started h2{font-size:1.6rem;font-weight:600;margin-bottom:0.5rem}
+.step-list{list-style:none;counter-reset:step}
+.step-list li{
+  counter-increment:step;display:flex;gap:16px;
+  padding:1.3rem 0;border-bottom:0.5px solid var(--glass-border);
+  transition:all .2s;cursor:default
+}
+.step-list li:last-child{border-bottom:none}
+.step-list li:hover{padding-left:8px}
+.step-num{
+  flex-shrink:0;width:36px;height:36px;border-radius:50%;
+  background:rgba(107,163,199,0.08);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.85rem;font-weight:600;border:0.5px solid rgba(107,163,199,0.1);
+  transition:all .3s
+}
+.step-list li:hover .step-num{background:rgba(107,163,199,0.18);transform:scale(1.05)}
+.step-body h3{font-size:0.95rem;font-weight:550;margin-bottom:0.25rem}
+.step-body p{font-size:0.85rem;color:var(--text-light)}
+pre.code-block{
+  margin-top:0.6rem;background:rgba(8,8,12,0.5);backdrop-filter:blur(8px);
+  border:0.5px solid var(--glass-border);border-radius:var(--radius-sm);
+  padding:12px 16px;overflow-x:auto;
+  font-family:var(--font-mono);font-size:0.8rem;
+  color:var(--text-light);line-height:1.7
+}
+pre.code-block .cmt{color:#6e6a64}
+
+footer{
+  border-top:0.5px solid var(--glass-border);
+  padding:2.5rem 2rem;text-align:center
+}
+footer p{font-size:0.82rem;color:var(--text-muted)}
+footer a{color:var(--accent);transition:color .15s}
+footer a:hover{color:var(--accent-hover);text-decoration:underline}
+.footer-made{margin-top:0.6rem;display:flex;gap:8px;justify-content:center;align-items:center}
+.footer-made span{opacity:0.5}
+
+.reveal{opacity:0;transform:translateY(30px);transition:all .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+/* scroll indicator */
+.scroll-indicator{
+  position:absolute;bottom:1.5rem;left:50%;translate:-50% 0;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  color:var(--text-muted);font-size:0.7rem;animation:bounceDown 2s ease-in-out infinite;opacity:0.6
+}
+@keyframes bounceDown{0%,100%{translate:-50% 0}50%{translate:-50% 6px}}
+#terms{position:relative}
+</style>
+</head>
+<body>
+
+<div id="cursor-glow"></div>
+
+<nav>
+  <a href="#" class="logo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+      <line x1="8" y1="21" x2="16" y2="21"/>
+      <line x1="12" y1="17" x2="12" y2="21"/>
+    </svg>
+    MSTL
+  </a>
+  <ul class="nav-center">
+    <li><a href="#features" data-i18n="nav_features">Features</a></li>
+    <li><a href="#started" data-i18n="nav_started">Getting started</a></li>
+    <li><a href="https://yzsyzdy.github.io/mc-server-launcher/" target="_blank" rel="noopener" data-i18n="nav_wiki">Wiki</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="lang-btn" id="langToggle" aria-label="Switch language">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span id="langLabel">EN</span>
+    </button>
+    <a class="nav-github" href="https://github.com/yzsyzdy/mc-server-launcher" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</nav>
+
+<section id="hero">
+  <div class="badge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span data-i18n="badge">v1.0.0 &middot; GPLv3 &middot; zero dependencies</span>
+  </div>
+  <h1 data-i18n="hero_title">Minecraft servers<br>from the <span>terminal</span>.</h1>
+  <p class="subtitle" data-i18n="hero_desc">A lightweight, zero-dependency Minecraft server manager. Manage multiple instances with version isolation, automatic Java detection, plugin and mod management. No bloat, just a terminal.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="#started">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      <span data-i18n="btn_start">Get started</span>
+    </a>
+    <a class="btn btn-secondary" href="https://github.com/yzsyzdy/mc-server-launcher/releases" target="_blank" rel="noopener">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        GitHub
+      </a>
+      <a class="btn btn-secondary" href="https://gitee.com/yzsyzdy/breeze_sever_tg/releases/download/files/MSTL-1.1.0.zip" target="_blank" rel="noopener">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Gitee 镜像
+      </a>
+  </div>
+  <div class="scroll-indicator">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+  </div>
+</section>
+
+<section id="terms" style="padding:0 2rem;max-width:680px;margin:0 auto">
+  <div class="terminal-wrap" id="live-terminal">
+    <div class="terminal-bar">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span class="terminal-title-el">MSTL — Server Console</span>
+    </div>
+    <div class="terminal-body" id="terminal-body">
+      <span class="p">$</span> <span class="c">python start.py</span><br>
+      <span class="o" data-i18n="terminal_l0">Select a server to start:</span><br>
+      <span class="o" data-i18n="terminal_l1">  [1] survival-1.21  MC 1.21.1 | paper.jar | 2G/8G</span><br>
+      <span class="o" data-i18n="terminal_l2">  [2] creative-1.20  MC 1.20.4 | vanilla.jar | 4G/16G</span><br>
+      <span class="o" style="display:inline-block;height:1em"></span><br>
+      <span class="p">&gt;</span> <span class="c" data-i18n="terminal_l3"></span><br>
+      <span class="o" style="display:inline-block;height:0.6em"></span><br>
+      <span class="p">Java</span> <span class="c" data-i18n="terminal_j1"></span><br>
+      <span class="p">Launch</span> <span class="c" data-i18n="terminal_j2"></span><br>
+      <span class="p">Launch</span> <span class="c" data-i18n="terminal_j3"></span><br>
+      <span class="o" style="display:inline-block;height:0.6em"></span><br>
+      <span class="a">14:32:01</span> <span class="c" data-i18n="terminal_s1"></span><br>
+      <span class="a">14:32:03</span> <span class="c" data-i18n="terminal_s2"></span><br>
+      <span class="p">&gt;</span> <span class="c"><span class="terminal-cursor"></span></span>
+    </div>
+  </div>
+</section>
+
+<section id="stats" class="reveal">
+  <div class="stat"><div class="stat-val" data-i18n="stat_1_val">30+</div><div class="stat-lbl" data-i18n="stat_1_lbl">server types</div></div>
+  <div class="stat"><div class="stat-val" data-i18n="stat_2_val">3</div><div class="stat-lbl" data-i18n="stat_2_lbl">plugin markets</div></div>
+  <div class="stat"><div class="stat-val" data-i18n="stat_3_val">2</div><div class="stat-lbl" data-i18n="stat_3_lbl">mod repos</div></div>
+  <div class="stat"><div class="stat-val" data-i18n="stat_4_val">0</div><div class="stat-lbl" data-i18n="stat_4_lbl">dependencies</div></div>
+</section>
+
+<section id="features" class="reveal">
+  <h2 data-i18n="features_title">Everything you need, nothing you don't.</h2>
+  <p class="section-desc" data-i18n="features_desc">Built for server admins who prefer the command line. One Python script, full control.</p>
+  <div class="feat-grid">
+    <div class="feat-card" data-tilt>
+      <div class="glow-spot"></div>
+      <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+      <h3 data-i18n="f1_title">Multi-server management</h3>
+      <p data-i18n="f1_desc">Each server in its own directory with independent Java, jar, memory, and JVM configs. Fully isolated.</p>
+      <span class="tag">isolated</span>
+    </div>
+    <div class="feat-card" data-tilt>
+      <div class="glow-spot"></div>
+      <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+      <h3 data-i18n="f2_title">Auto Java detection</h3>
+      <p data-i18n="f2_desc">Scans PATH, JAVA_HOME, and standard install paths. Downloads GraalVM JDK automatically when missing.</p>
+      <span class="tag">zero-config</span>
+    </div>
+    <div class="feat-card" data-tilt>
+      <div class="glow-spot"></div>
+      <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="8 12 11 15 16 10"/></svg></div>
+      <h3 data-i18n="f3_title">MSL mirror downloads</h3>
+      <p data-i18n="f3_desc">Download Paper, Purpur, Fabric, Forge, and 30+ server types from MSL mirrors. Daily cached for speed.</p>
+      <span class="tag">30+ types</span>
+    </div>
+    <div class="feat-card" data-tilt>
+      <div class="glow-spot"></div>
+      <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+      <h3 data-i18n="f4_title">Plugin &amp; mod management</h3>
+      <p data-i18n="f4_desc">Search and download from SpigotMC, Modrinth, Hangar, and CurseForge. Enable/disable without deleting.</p>
+      <span class="tag">4 sources</span>
+    </div>
+    <div class="feat-card" data-tilt>
+      <div class="glow-spot"></div>
+      <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+      <h3 data-i18n="f5_title">EULA auto-handling</h3>
+      <p data-i18n="f5_desc">Detects first-run EULA agreement requirement, prompts once, and restarts the server automatically.</p>
+      <span class="tag">one-click</span>
+    </div>
+    <div class="feat-card" data-tilt>
+      <div class="glow-spot"></div>
+      <div class="feat-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+      <h3 data-i18n="f6_title">i18n ready</h3>
+      <p data-i18n="f6_desc">English, Chinese, and Russian built in. Add a language by dropping a JSON file in locales.</p>
+      <span class="tag">3 languages</span>
+    </div>
+  </div>
+</section>
+
+<section id="started" class="reveal">
+  <h2 data-i18n="started_title">Start in seconds.</h2>
+  <p class="section-desc" data-i18n="started_desc">Zero dependencies. Just Python 3.10+ and any terminal.</p>
+  <ol class="step-list">
+    <li>
+      <span class="step-num">1</span>
+      <div class="step-body">
+        <h3 data-i18n="s1_title">Clone or download</h3>
+        <p data-i18n="s1_desc">Grab the project from <a href="https://github.com/yzsyzdy/mc-server-launcher" style="color:var(--accent)">GitHub</a>.</p>
+        <pre class="code-block">git clone https://github.com/yzsyzdy/mc-server-launcher.git</pre>
+      </div>
+    </li>
+    <li>
+      <span class="step-num">2</span>
+      <div class="step-body">
+        <h3 data-i18n="s2_title">Launch</h3>
+        <p data-i18n="s2_desc">Run the entry point. It auto-creates config.json and servers/ on first start.</p>
+        <pre class="code-block" data-i18n="s2_code"></pre>
+      </div>
+    </li>
+    <li>
+      <span class="step-num">3</span>
+      <div class="step-body">
+        <h3 data-i18n="s3_title">Download a server</h3>
+        <p data-i18n="s3_desc">Use the built-in MSL mirror to download Paper, Fabric, Forge, or any of 30+ types.</p>
+        <pre class="code-block" data-i18n="s3_code">Main menu  3  Download Server  select type  select version</pre>
+      </div>
+    </li>
+    <li>
+      <span class="step-num">4</span>
+      <div class="step-body">
+        <h3 data-i18n="s4_title">Start and play</h3>
+        <p data-i18n="s4_desc">Select your server and go. Java auto-detection handles the rest.</p>
+        <pre class="code-block" data-i18n="s4_code">Main menu  1  Start Server  pick your server  done</pre>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<footer>
+  <p>MSTL &mdash; Minecraft Terminal Server Launcher</p>
+  <p data-i18n="footer_license">Released under the <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU General Public License v3.0</a>.</p>
+  <p class="footer-made" data-i18n="footer_built">Built with Python  <span>&middot;</span>  no frameworks  <span>&middot;</span>  no dependencies</p>
+</footer>
+
+<script src="lang.js"></script>
+<script>
+let currentLang = localStorage.getItem('mstl-lang') || 'en';
+
+function applyLang(lang) {
+  const dict = LANG[lang];
+  if (!dict) return;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+  document.getElementById('langLabel').textContent = lang === 'zh' ? '中' : 'EN';
+  localStorage.setItem('mstl-lang', lang);
+  currentLang = lang;
+}
+
+document.getElementById('langToggle').addEventListener('click', () => {
+  applyLang(currentLang === 'en' ? 'zh' : 'en');
+});
+applyLang(currentLang);
+
+// cursor glow
+const glow = document.getElementById('cursor-glow');
+let gx = -999, gy = -999, gvx = -999, gvy = -999;
+document.addEventListener('mousemove', e => { gx = e.clientX; gy = e.clientY; });
+requestAnimationFrame(function follow() {
+  gvx += (gx - gvx) * 0.08;
+  gvy += (gy - gvy) * 0.08;
+  glow.style.left = gvx + 'px';
+  glow.style.top = gvy + 'px';
+  requestAnimationFrame(follow);
+});
+
+// tilt effect on cards
+document.querySelectorAll('[data-tilt]').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const r = card.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const cx = r.width / 2, cy = r.height / 2;
+    const rotX = (y - cy) / cy * -6, rotY = (x - cx) / cx * 6;
+    card.style.setProperty('--rx', rotX + 'deg');
+    card.style.setProperty('--ry', rotY + 'deg');
+    card.style.transform = `perspective(600px) rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-4px)`;
+    // move glow spot
+    const spot = card.querySelector('.glow-spot');
+    if (spot) spot.style.cssText = `left:${x}px;top:${y}px;opacity:1`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+    const spot = card.querySelector('.glow-spot');
+    if (spot) spot.style.opacity = '0';
+  });
+});
+
+// scroll reveal
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// terminal typewriter animation
+(function typeTerminal() {
+  const body = document.getElementById('terminal-body');
+  const lines = body.querySelectorAll('.type-line');
+  if (lines.length) {
+    lines.forEach((el, i) => {
+      el.style.animationDelay = (i * 0.12) + 's';
+    });
+  }
+})();
+
+// stat counter animation
+(function animateStats() {
+  const stats = document.querySelectorAll('.stat-val');
+  const statObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const target = parseFloat(el.getAttribute('data-i18n') ? el.textContent.replace(/[+,]/g,'') : '0');
+      if (isNaN(target) || target === 0) return;
+      const duration = 1200, steps = 30;
+      const stepVal = target / steps;
+      let current = 0, count = 0;
+      const timer = setInterval(() => {
+        count++;
+        current = Math.round(stepVal * count);
+        if (current > target) current = target;
+        const text = el.textContent;
+        const suffix = text.replace(/[\d.]+/,'');
+        el.textContent = current + suffix;
+        if (current >= target) clearInterval(timer);
+      }, duration / steps);
+      statObserver.unobserve(el);
+    });
+  }, { threshold: 0.3 });
+  stats.forEach(el => statObserver.observe(el));
+})();
+</script>
+</body>
+</html>
